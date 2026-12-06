@@ -15,6 +15,7 @@ CONTAINER_ENGINE ?= $(if $(shell command -v podman 2>/dev/null),podman,docker)
 export CONTAINER_ENGINE
 PATCH_STRICT ?= true
 FROM_FILE ?=
+RSS_FROM_FILE ?=
 OLD ?=
 NEW ?=
 CONTAINER ?= uosserver
@@ -23,7 +24,7 @@ CONFIG_DUMP_DIR ?= file-dumps/configs
 
 BUILD_ARGS = $(foreach v,UOS_INSTALLER_URL_AMD64 UOS_INSTALLER_SHA256_AMD64 UOS_INSTALLER_URL_ARM64 UOS_INSTALLER_SHA256_ARM64 PATCH_STRICT,--build-arg "$(v)=$($(v))")
 
-.PHONY: help build build-all test schema schema-check latest check-update bump diff-upstream upgrade-check upgrade upgrade-verify extract-container-configs
+.PHONY: help build build-all test upgrade-check-test schema schema-check latest check-update bump diff-upstream upgrade-check upgrade upgrade-verify extract-container-configs
 
 help: ## List targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-26s %s\n", $$1, $$2}'
@@ -48,7 +49,7 @@ else
 	$(CONTAINER_ENGINE) build "$(ROOT_DIR)" --platform linux/amd64,linux/arm64 $(BUILD_ARGS) --tag "$(IMAGE):$(TAG)"
 endif
 
-test: ## helm lint + render every tests/values scenario
+test: upgrade-check-test ## helm lint + render every tests/values scenario, offline upgrade-check test
 	@test -d "$(ROOT_DIR)charts/unifi-os/charts" || helm dependency update "$(ROOT_DIR)charts/unifi-os"
 	helm lint "$(ROOT_DIR)charts/unifi-os" -f "$(ROOT_DIR)tests/values/00-base.yaml"
 	"$(ROOT_DIR)scripts/render-matrix.sh" "$${TMPDIR:-/tmp}/unifi-os-render"
@@ -74,8 +75,11 @@ diff-upstream: ## Diff two upstream installers' rootfs [OLD=<url> NEW=<url>]
 	PLATFORM="$(or $(PLATFORM),linux/amd64)" "$(ROOT_DIR)scripts/diff-uos-images.sh" $(if $(OLD),--old "$(OLD)") $(if $(NEW),--new "$(NEW)")
 
 # The upgrade contract is in CLAUDE.md.
-upgrade-check: ## Is a newer release out? Writes file-dumps/upgrade/check.json [FROM_FILE=fw.json]
-	"$(ROOT_DIR)scripts/upgrade.sh" check $(if $(FROM_FILE),--from-file "$(FROM_FILE)")
+upgrade-check: ## Is a newer release out? Writes file-dumps/upgrade/check.json [FROM_FILE=fw.json RSS_FROM_FILE=rss.xml]
+	"$(ROOT_DIR)scripts/upgrade.sh" check $(if $(FROM_FILE),--from-file "$(FROM_FILE)") $(if $(RSS_FROM_FILE),--rss-from-file "$(RSS_FROM_FILE)")
+
+upgrade-check-test: ## Offline test of upgrade-check (saved fw-update + releases RSS, scratch tree)
+	"$(ROOT_DIR)tests/upgrade-check.sh"
 
 upgrade: ## Bump, diff upstream, verify; writes file-dumps/upgrade/report.* and CHANGELOG.md [FROM_FILE=fw.json]
 	"$(ROOT_DIR)scripts/upgrade.sh" run $(if $(FROM_FILE),--from-file "$(FROM_FILE)")
