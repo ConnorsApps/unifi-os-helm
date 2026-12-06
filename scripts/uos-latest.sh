@@ -8,11 +8,16 @@
 #   2. ui.com download catalogue (fallback; no checksums):
 #        https://download.svc.ui.com/v1/software-downloads
 #
+# --check also prints announced=<newest version in the community releases RSS>, which
+# leads fw-update by a day or two. Best effort: empty on any RSS failure, never changes
+# the exit code. UOS_RELEASES_RSS_URL overrides the feed.
+#
 # Usage:
 #   scripts/uos-latest.sh                 # KEY=value lines, same keys as uos-version.env
 #   scripts/uos-latest.sh --json          # normalized JSON
 #   scripts/uos-latest.sh --check         # compare with uos-version.env; exit 10 if an update exists
 #   scripts/uos-latest.sh --from-file f   # parse a saved response from either API (offline use)
+#   scripts/uos-latest.sh --rss-from-file f   # with --check: a saved releases RSS (offline use)
 #   scripts/uos-latest.sh --source software-downloads
 #
 # Exit codes: 0 ok / up to date, 10 update available (--check), 1 error.
@@ -24,18 +29,21 @@ VERSION_FILE="${UOS_VERSION_FILE:-$ROOT/uos-version.env}"
 FW_UPDATE_URL='https://fw-update.ubnt.com/api/firmware-latest?filter=eq~~product~~unifi-os-server&filter=eq~~channel~~release'
 SOFTWARE_DOWNLOADS_URL='https://download.svc.ui.com/v1/software-downloads'
 RELEASE_NOTES_BASE='https://community.ui.com/releases/r/uosserver'
+RELEASES_RSS_URL="${UOS_RELEASES_RSS_URL:-https://community.ui.com/rss/releases/UniFi-OS-Server/76650b06-fc47-4892-9c12-25c64c39f842}"
 
 usage() { awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "${BASH_SOURCE[0]}"; }
 
 format="env"
 check=false
 from_file=""
+rss_from_file=""
 source=auto
 while [ $# -gt 0 ]; do
   case "$1" in
     --json) format=json ;;
     --check) check=true ;;
     --from-file) from_file="${2:?--from-file needs a path}"; shift ;;
+    --rss-from-file) rss_from_file="${2:?--rss-from-file needs a path}"; shift ;;
     --source) source="${2:?--source needs fw-update|software-downloads}"; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "unknown argument: $1" >&2; usage >&2; exit 1 ;;
@@ -68,6 +76,24 @@ JQ_SOFTWARE_DOWNLOADS='
 
 fetch() {
   curl -fsSL --retry 2 --retry-delay 2 --connect-timeout 10 --max-time 60 "$1"
+}
+
+# Newest release title in the RSS; a failure only warns and prints nothing. The feed can be
+# minified onto one line, so match per tag (grep -o); "6.0.25 (Beta)" and "-rc1" titles don't match.
+# --retry: one failed fetch drops `pending` and restarts the console's 72h clock.
+announced_version() {
+  local feed v
+  if [ -n "$rss_from_file" ]; then
+    feed="$(cat "$rss_from_file")" || { echo "WARN: cannot read RSS file $rss_from_file; announced release unknown" >&2; return 0; }
+  else
+    feed="$(curl -fsSL --retry 2 --retry-delay 2 --connect-timeout 10 --max-time 20 "$RELEASES_RSS_URL")" || { echo "WARN: releases RSS unreachable; announced release unknown" >&2; return 0; }
+  fi
+  v="$(printf '%s\n' "$feed" \
+    | grep -oE '<title>(<!\[CDATA\[)?UniFi OS Server [0-9]+(\.[0-9]+)*(\]\]>)?</title>' \
+    | sed -E 's/^.*UniFi OS Server ([0-9.]+).*$/\1/' \
+    | sort -V | tail -n1)" || v=""
+  [ -n "$v" ] || echo "WARN: no UniFi OS Server version found in the releases RSS" >&2
+  printf '%s' "$v"
 }
 
 normalize() { # <fw-update|software-downloads>  (JSON on stdin)
@@ -164,6 +190,7 @@ if [ "$check" = true ]; then
   echo "latest=$latest"
   echo "update_available=$update"
   echo "release_notes_url=$RELEASE_NOTES_BASE/$latest"
+  echo "announced=$(announced_version)"
   [ "$update" = true ] && exit 10
   exit 0
 fi

@@ -12,7 +12,7 @@ embedded (UniFi hardcodes it).
 make help                  # all targets
 make build                 # podman, else docker + buildx (CONTAINER_ENGINE=); installer pins from uos-version.env; patch.sh asserts the result
 make build PLATFORMS=linux/arm64 TAG=<v>-arm64   # or make build-all (amd64 + arm64 manifest)
-make test                  # helm lint + render tests/values/* (needs subcharts: helm dependency update)
+make test                  # helm lint + render tests/values/* (needs subcharts: helm dependency update) + upgrade-check-test
 make schema                # regenerate charts/unifi-os/values.schema.json from cmd/schema-gen
 make schema-check          # generator tests + fail if the committed schema is stale
 make upgrade-check         # newer UniFi OS release? writes file-dumps/upgrade/check.json
@@ -33,6 +33,8 @@ is a Dockerfile stage (`snapshot-out`), never a `run`.
 
 - `make upgrade-check` writes `check.json`: `{"update": bool, "from": "<pinned>", "to": "<latest>",
   "title": "Upgrade to unifi-os <latest>"}`. Exit 0 whenever it was written; non-zero only on error.
+  Optional `"pending": "<version>"`: announced in the community releases RSS, newer than `from` and
+  `to`, not yet installable; best effort (absent if the RSS is unreadable), never affects `update`.
 - `make upgrade`: `bump-uos-version.sh --latest`, `helm dependency update` if subcharts are missing,
   `diff-uos-images.sh` (HEAD pin vs bumped tree, into `diff/`), then `upgrade-verify`. Re-running on a
   bumped tree is fine; with nothing to upgrade it exits non-zero and writes no report.
@@ -71,6 +73,7 @@ is a Dockerfile stage (`snapshot-out`), never a `run`.
 | `charts/unifi-os/templates/` | One file per resource group; `_helpers.tpl` holds labels, metadata, podSpec, connection resolution, port table |
 | `charts/unifi-os/files/` | init/start scripts and the discovery shim, inlined via `.Files.Get` |
 | `tests/values/` | Render scenarios, each merged over `00-base.yaml` |
+| `tests/upgrade-check.sh` | Offline test of `upgrade.sh check` (fixtures: `scripts/testdata/`) |
 | `cmd/schema-gen/` | Own Go module: hand-mirrored value types → `charts/unifi-os/values.schema.json` (subchart schemas read from the vendored `charts/*.tgz`) |
 | `scripts/` | Upgrade automation (`upgrade.sh`, `uos-latest.sh`, `bump-uos-version.sh`, `diff-uos-images.sh`, `stale-refs.sh`), `render-matrix.sh`, `extract-container-configs.sh` |
 

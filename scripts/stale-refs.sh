@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # List tracked files that still mention a UniFi OS version, except the pin,
-# Chart.yaml, CHANGELOG.md, fixtures, the skill and comment lines. Used by
-# bump-uos-version.sh (warning) and upgrade.sh (needs_review).
+# Chart.yaml, CHANGELOG.md, fixtures, tests/upgrade-check.sh, the skill and comment
+# lines. Used by bump-uos-version.sh (warning) and upgrade.sh (needs_review).
 #
 # Usage: scripts/stale-refs.sh <version>    # prints path:line:text; exit 0 either way
 set -euo pipefail
@@ -13,5 +13,5 @@ re="(^|[^0-9.])${version//./\\.}([^0-9.]|\\.([^0-9]|\$)|\$)"
 
 git -C "$ROOT" grep -n -E "$re" -- \
   ':!uos-version.env' ':!charts/unifi-os/Chart.yaml' ':!CHANGELOG.md' \
-  ':!scripts/testdata' ':!.claude/skills' 2>/dev/null \
+  ':!scripts/testdata' ':!tests/upgrade-check.sh' ':!.claude/skills' 2>/dev/null \
   | grep -v -E '^[^:]+:[0-9]+:[[:space:]]*#' || true

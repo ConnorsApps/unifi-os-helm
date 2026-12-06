@@ -4,7 +4,7 @@
 # collapses every failure to exit 2.
 #
 # Usage (via make upgrade-check | upgrade | upgrade-verify):
-#   scripts/upgrade.sh check  [--from-file FW.json]   write check.json
+#   scripts/upgrade.sh check  [--from-file FW.json] [--rss-from-file RSS.xml]   write check.json
 #   scripts/upgrade.sh run    [--from-file FW.json]   bump, diff upstream, verify
 #   scripts/upgrade.sh verify                         build + test + schema-check, rewrite the report
 #
@@ -39,10 +39,11 @@ for tool in jq git make; do command -v "$tool" >/dev/null || die "$tool is requi
 # --- check -------------------------------------------------------------------
 
 cmd_check() {
-  local from_file=""
+  local from_file="" rss_file=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --from-file) from_file="${2:?--from-file needs a path}"; shift ;;
+      --rss-from-file) rss_file="${2:?--rss-from-file needs a path}"; shift ;;
       *) usage >&2; die "unknown argument: $1" ;;
     esac
     shift
@@ -52,19 +53,28 @@ cmd_check() {
 
   local args=(--check) out rc=0
   [ -z "$from_file" ] || args+=(--from-file "$from_file")
+  [ -z "$rss_file" ] || args+=(--rss-from-file "$rss_file")
   out="$(scripts/uos-latest.sh "${args[@]}")" || rc=$?
   # 10 = update available; anything else non-zero is a failed lookup
   [ "$rc" -eq 0 ] || [ "$rc" -eq 10 ] || die "latest release lookup failed (exit $rc)"
 
-  local from to update
+  local from to update announced pending=""
   from="$(printf '%s\n' "$out" | kv current)"
   to="$(printf '%s\n' "$out" | kv latest)"
   update="$(printf '%s\n' "$out" | kv update_available)"
+  announced="$(printf '%s\n' "$out" | kv announced)"
   [ -n "$from" ] && [ -n "$to" ] || die "could not read versions from: $out"
   [ "$update" = true ] || [ "$update" = false ] || die "unexpected update_available=$update"
 
-  jq -n --argjson update "$update" --arg from "$from" --arg to "$to" \
-    '{update: $update, from: $from, to: $to, title: "Upgrade to unifi-os \($to)"}' \
+  # pending: announced in the RSS, newer than from and to; never changes update
+  if [ -n "$announced" ] && [ "$announced" != "$from" ] && [ "$announced" != "$to" ] \
+      && [ "$(printf '%s\n%s\n%s\n' "$from" "$to" "$announced" | sort -V | tail -n1)" = "$announced" ]; then
+    pending="$announced"
+  fi
+
+  jq -n --argjson update "$update" --arg from "$from" --arg to "$to" --arg pending "$pending" \
+    '{update: $update, from: $from, to: $to, title: "Upgrade to unifi-os \($to)"}
+     + (if $pending != "" then {pending: $pending} else {} end)' \
     > "$OUT/check.json.tmp"
   mv "$OUT/check.json.tmp" "$OUT/check.json"
 
@@ -73,6 +83,7 @@ cmd_check() {
   else
     echo "Up to date at $from (latest release: $to)"
   fi
+  [ -z "$pending" ] || echo "Announced but not installable yet: $pending"
   echo "Wrote $OUT/check.json"
 }
 
