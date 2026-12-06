@@ -20,6 +20,11 @@ sed 's/5\.1\.42/6.0.24/g' "$FW" > "$tmp/fw-6.0.24.json"
 sed -e 's/6\.0\.24/5.1.9/g' -e 's/5\.1\.42/5.1.8/g' "$RSS" > "$tmp/rss-older.xml"
 sed '/<item>/,/<\/item>/d' "$RSS" > "$tmp/rss-channel-only.xml"
 : > "$tmp/rss-empty.xml"
+tr -d '\n' < "$RSS" > "$tmp/rss-oneline.xml"                  # a minified feed: every item on one line
+sed 's/$/\r/' "$RSS" > "$tmp/rss-crlf.xml"
+# Pre-release and suffixed titles are not releases: 7.0.1 must not be announced, so the answer stays 6.0.24.
+sed 's#<title><!\[CDATA\[UniFi OS Server 6\.0\.24\]\]></title>#&<title><![CDATA[UniFi OS Server 7.0.1 (Beta)]]></title><title><![CDATA[UniFi OS Server 7.0.1-rc1]]></title>#' "$RSS" > "$tmp/rss-beta.xml"
+grep -q '7\.0\.1 (Beta)' "$tmp/rss-beta.xml" # the fixture edit took
 
 # `check` with the given pin in the scratch tree; prints check.json compact. stderr -> $tmp/err
 run() { # <pin> <fw-file> [check args...]
@@ -58,6 +63,9 @@ t "announced newer than both: pending"   no  "$(want false 5.1.42 5.1.42 6.0.24)
 t "update available and pending"         no  "$(want true  5.1.40 5.1.42 6.0.24)" 5.1.40 "$FW"              --rss-from-file "$RSS"
 t "announced == installable: none"       no  "$(want true  5.1.42 6.0.24)"         5.1.42 "$tmp/fw-6.0.24.json" --rss-from-file "$RSS"
 t "announced older (5.1.9 < 5.1.42)"     no  "$(want false 5.1.42 5.1.42)"         5.1.42 "$FW"              --rss-from-file "$tmp/rss-older.xml"
+t "one-line feed: still the newest"       no  "$(want false 5.1.42 5.1.42 6.0.24)" 5.1.42 "$FW"              --rss-from-file "$tmp/rss-oneline.xml"
+t "CRLF line endings"                    no  "$(want false 5.1.42 5.1.42 6.0.24)" 5.1.42 "$FW"              --rss-from-file "$tmp/rss-crlf.xml"
+t "Beta and rc titles are not releases"  no  "$(want false 5.1.42 5.1.42 6.0.24)" 5.1.42 "$FW"              --rss-from-file "$tmp/rss-beta.xml"
 t "RSS with only a channel title"        yes "$(want false 5.1.42 5.1.42)"         5.1.42 "$FW"              --rss-from-file "$tmp/rss-channel-only.xml"
 t "RSS file empty"                       yes "$(want false 5.1.42 5.1.42)"         5.1.42 "$FW"              --rss-from-file "$tmp/rss-empty.xml"
 t "RSS file missing"                     yes "$(want false 5.1.42 5.1.42)"         5.1.42 "$FW"              --rss-from-file "$tmp/nope.xml"

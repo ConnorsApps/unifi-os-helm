@@ -83,15 +83,18 @@ fetch() {
 # announced_version: newest UniFi OS Server version in the releases RSS. Best effort:
 # any failure warns on stderr and prints nothing. Item titles are
 # <title><![CDATA[UniFi OS Server 6.0.24]]></title>; the channel title has no version.
+# Titles are matched one tag at a time (grep -o), so a feed minified onto one line still yields every item.
+# A title with a suffix ("6.0.25 (Beta)", "-rc1") is not a release and doesn't match.
 announced_version() {
   local feed v
   if [ -n "$rss_from_file" ]; then
     feed="$(cat "$rss_from_file")" || { echo "WARN: cannot read RSS file $rss_from_file; announced release unknown" >&2; return 0; }
   else
-    feed="$(curl -fsS --max-time 15 "$RELEASES_RSS_URL")" || { echo "WARN: releases RSS unreachable; announced release unknown" >&2; return 0; }
+    feed="$(curl -fsSL --retry 2 --retry-delay 2 --connect-timeout 10 --max-time 20 "$RELEASES_RSS_URL")" || { echo "WARN: releases RSS unreachable; announced release unknown" >&2; return 0; }
   fi
   v="$(printf '%s\n' "$feed" \
-    | sed -n 's/.*<title>\(<!\[CDATA\[\)\{0,1\}UniFi OS Server \([0-9][0-9]*\(\.[0-9][0-9]*\)*\)\(\]\]>\)\{0,1\}<\/title>.*/\2/p' \
+    | grep -oE '<title>(<!\[CDATA\[)?UniFi OS Server [0-9]+(\.[0-9]+)*(\]\]>)?</title>' \
+    | sed -E 's/^.*UniFi OS Server ([0-9.]+).*$/\1/' \
     | sort -V | tail -n1)" || v=""
   [ -n "$v" ] || echo "WARN: no UniFi OS Server version found in the releases RSS" >&2
   printf '%s' "$v"
