@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # List tracked files that still mention a UniFi OS version, except the pin,
-# Chart.yaml, CHANGELOG.md, fixtures and the test that asserts on them, the skill
-# and comment lines. Used by bump-uos-version.sh (warning) and upgrade.sh
-# (needs_review).
+# Chart.yaml, CHANGELOG.md, fixtures, tests/upgrade-check.sh, the skill and comment
+# lines. Used by bump-uos-version.sh (warning) and upgrade.sh (needs_review).
 #
 # Usage: scripts/stale-refs.sh <version>    # prints path:line:text; exit 0 either way
 set -euo pipefail

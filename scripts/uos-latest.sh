@@ -8,18 +8,16 @@
 #   2. ui.com download catalogue (fallback; no checksums):
 #        https://download.svc.ui.com/v1/software-downloads
 #
-# --check also reads the community releases RSS (best effort, awareness only):
-# Ubiquiti announces a release there a day or two before its installers reach
-# the fw-update feed. The newest announced version is printed as announced=
-# (empty when the RSS is unreachable or unparseable; that never changes the
-# exit code). UOS_RELEASES_RSS_URL overrides the feed URL.
+# --check also prints announced=<newest version in the community releases RSS>, which
+# leads fw-update by a day or two. Best effort: empty on any RSS failure, never changes
+# the exit code. UOS_RELEASES_RSS_URL overrides the feed.
 #
 # Usage:
 #   scripts/uos-latest.sh                 # KEY=value lines, same keys as uos-version.env
 #   scripts/uos-latest.sh --json          # normalized JSON
 #   scripts/uos-latest.sh --check         # compare with uos-version.env; exit 10 if an update exists
 #   scripts/uos-latest.sh --from-file f   # parse a saved response from either API (offline use)
-#   scripts/uos-latest.sh --rss-from-file f   # with --check: read a saved releases RSS (offline use)
+#   scripts/uos-latest.sh --rss-from-file f   # with --check: a saved releases RSS (offline use)
 #   scripts/uos-latest.sh --source software-downloads
 #
 # Exit codes: 0 ok / up to date, 10 update available (--check), 1 error.
@@ -80,11 +78,9 @@ fetch() {
   curl -fsSL --retry 2 --retry-delay 2 --connect-timeout 10 --max-time 60 "$1"
 }
 
-# announced_version: newest UniFi OS Server version in the releases RSS. Best effort:
-# any failure warns on stderr and prints nothing. Item titles are
-# <title><![CDATA[UniFi OS Server 6.0.24]]></title>; the channel title has no version.
-# Titles are matched one tag at a time (grep -o), so a feed minified onto one line still yields every item.
-# A title with a suffix ("6.0.25 (Beta)", "-rc1") is not a release and doesn't match.
+# Newest release title in the RSS; a failure only warns and prints nothing. The feed can be
+# minified onto one line, so match per tag (grep -o); "6.0.25 (Beta)" and "-rc1" titles don't match.
+# --retry: one failed fetch drops `pending` and restarts the console's 72h clock.
 announced_version() {
   local feed v
   if [ -n "$rss_from_file" ]; then

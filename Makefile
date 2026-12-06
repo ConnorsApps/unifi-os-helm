@@ -49,7 +49,7 @@ else
 	$(CONTAINER_ENGINE) build "$(ROOT_DIR)" --platform linux/amd64,linux/arm64 $(BUILD_ARGS) --tag "$(IMAGE):$(TAG)"
 endif
 
-test: upgrade-check-test ## helm lint + render every tests/values scenario, offline upgrade-check test
+test: upgrade-check-test ## helm lint + render every tests/values scenario + upgrade-check-test
 	@test -d "$(ROOT_DIR)charts/unifi-os/charts" || helm dependency update "$(ROOT_DIR)charts/unifi-os"
 	helm lint "$(ROOT_DIR)charts/unifi-os" -f "$(ROOT_DIR)tests/values/00-base.yaml"
 	"$(ROOT_DIR)scripts/render-matrix.sh" "$${TMPDIR:-/tmp}/unifi-os-render"
@@ -78,7 +78,7 @@ diff-upstream: ## Diff two upstream installers' rootfs [OLD=<url> NEW=<url>]
 upgrade-check: ## Is a newer release out? Writes file-dumps/upgrade/check.json [FROM_FILE=fw.json RSS_FROM_FILE=rss.xml]
 	"$(ROOT_DIR)scripts/upgrade.sh" check $(if $(FROM_FILE),--from-file "$(FROM_FILE)") $(if $(RSS_FROM_FILE),--rss-from-file "$(RSS_FROM_FILE)")
 
-upgrade-check-test: ## Offline test of upgrade-check (saved fw-update + releases RSS, scratch tree)
+upgrade-check-test: ## Offline test of upgrade-check (tests/upgrade-check.sh)
 	"$(ROOT_DIR)tests/upgrade-check.sh"
 
 upgrade: ## Bump, diff upstream, verify; writes file-dumps/upgrade/report.* and CHANGELOG.md [FROM_FILE=fw.json]

@@ -1,35 +1,8 @@
-<?xml version="1.0" encoding="UTF-8"?><rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
-    <channel>
-        <title><![CDATA[UniFi OS Server | Releases | Ubiquiti Community]]></title>
-        <description><![CDATA[UniFi OS Server | Releases | Ubiquiti Community]]></description>
-        <link>https://community.ui.com</link>
-        <image>
-            <url>https://community.ui.com/images/og-image.png</url>
-            <title>UniFi OS Server | Releases | Ubiquiti Community</title>
-            <link>https://community.ui.com</link>
-        </image>
-        <generator>Ubiquiti Community</generator>
-        <lastBuildDate>Sun, 06 Dec 2026 13:59:45 GMT</lastBuildDate>
-        <atom:link href="https://community.ui.com/rss/releases/UniFi OS Server/76650b06-fc47-4892-9c12-25c64c39f842" rel="self" type="application/rss+xml"/>
-        <pubDate>Sun, 06 Dec 2026 13:59:45 GMT</pubDate>
-        <copyright><![CDATA[© 2026 Ubiquiti Inc. All rights reserved.]]></copyright>
-        <item>
-            <title><![CDATA[UniFi OS Server 6.0.24]]></title>
-            <description><![CDATA[<h2>Overview</h2>]]></description>
-            <link>https://community.ui.com/releases/UniFi-OS-Server-6-0-24/bbfe83c6-3b22-457c-98bb-80ae2520926d</link>
-            <guid isPermaLink="false">bbfe83c6-3b22-457c-98bb-80ae2520926d</guid>
-            <category><![CDATA[unifi-network]]></category>
-            <dc:creator><![CDATA[UI-Team]]></dc:creator>
-            <pubDate>Wed, 02 Dec 2026 18:34:02 GMT</pubDate>
-        </item>
-        <item>
-            <title><![CDATA[UniFi OS Server 5.1.42]]></title>
-            <description><![CDATA[<h2>Overview</h2>]]></description>
-            <link>https://community.ui.com/releases/UniFi-OS-Server-5-1-42/509f4de9-8fe4-4718-abad-1bb6990dedcc</link>
-            <guid isPermaLink="false">509f4de9-8fe4-4718-abad-1bb6990dedcc</guid>
-            <category><![CDATA[unifi-network]]></category>
-            <dc:creator><![CDATA[UI-Team]]></dc:creator>
-            <pubDate>Wed, 09 Sep 2026 13:45:22 GMT</pubDate>
-        </item>
-    </channel>
-</rss>
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+  <title><![CDATA[UniFi OS Server | Releases | Ubiquiti Community]]></title>
+  <item><title><![CDATA[UniFi OS Server 6.0.24]]></title></item>
+  <item><title><![CDATA[UniFi OS Server 7.0.1 (Beta)]]></title></item>
+  <item><title><![CDATA[UniFi OS Server 7.0.1-rc1]]></title></item>
+  <item><title><![CDATA[UniFi OS Server 5.1.42]]></title></item>
+</channel></rss>

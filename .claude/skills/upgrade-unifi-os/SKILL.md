@@ -15,7 +15,7 @@ hand-edit installer URLs anywhere else.
 Targets, exit codes, report keys and the `needs_review` rules: `CLAUDE.md` (Upgrade contract).
 
 ```bash
-make upgrade-check     # update available? -> file-dumps/upgrade/check.json (optional "pending": announced, not installable yet)
+make upgrade-check     # update available? -> file-dumps/upgrade/check.json
 make upgrade           # bump, diff upstream, build/test/schema-check -> report
 make upgrade-verify    # after fixing things: re-run the checks, rewrite the report
 ```
@@ -25,8 +25,7 @@ the image.
 
 Ubiquiti's hosts (`fw-update.ubnt.com`, `fw-download.ubnt.com`, `download.svc.ui.com`,
 `community.ui.com`) are blocked in default cloud sandboxes: allow them, or save the response on a
-machine with access and run `FROM_FILE=fw-update.json make upgrade-check` / `make upgrade`
-(the releases RSS behind `pending` is best effort: unreachable just means no `pending`):
+machine with access and run `FROM_FILE=fw-update.json make upgrade-check` / `make upgrade`:
 
 ```bash
 curl -s 'https://fw-update.ubnt.com/api/firmware-latest?filter=eq~~product~~unifi-os-server&filter=eq~~channel~~release' > fw-update.json

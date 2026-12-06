@@ -66,7 +66,7 @@ cmd_check() {
   [ -n "$from" ] && [ -n "$to" ] || die "could not read versions from: $out"
   [ "$update" = true ] || [ "$update" = false ] || die "unexpected update_available=$update"
 
-  # pending: announced (RSS) but not installable yet; awareness only, never changes update
+  # pending: announced in the RSS, newer than from and to; never changes update
   if [ -n "$announced" ] && [ "$announced" != "$from" ] && [ "$announced" != "$to" ] \
       && [ "$(printf '%s\n%s\n%s\n' "$from" "$to" "$announced" | sort -V | tail -n1)" = "$announced" ]; then
     pending="$announced"
