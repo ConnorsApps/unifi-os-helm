@@ -17,6 +17,6 @@ PostgreSQL and RabbitMQ are external (subcharts or your own); MongoDB is embedde
 | `mongodb` | Network application database | — | Runs embedded; drop-in creates/chowns its log and data dirs |
 | `uos-agent` | Host agent (hardware/platform) | — | Stub binary upstream: `Restart=no` drop-in; `unifi-core` logs "No connection to UOS Server Manager" (harmless) |
 | `uos-discovery-client` | Discovery helper; HTTP on 11002 for `unifi-core` | — | Stub binary upstream, disabled; the `discovery-shim` sidecar serves 11002 instead |
-| `postgresql`, `postgresql@14-main` | Embedded database | — | Stubbed; external. `psql`/`createdb`/… wrappers target `PGHOST` |
+| `postgresql`, `postgresql@14-main`, `postgresql@14-apps` | Embedded database | — | Stubbed; external. `psql`/`createdb`/… wrappers target `PGHOST` |
 | `rabbitmq-server`, `epmd` | Embedded message queue | — | Stubbed; external |
 | `ubnt-dpkg-*` | Firmware package restore/cache | `/boot/.fwupdate` | Unused in containers |
