@@ -3,6 +3,26 @@ entries:
   unifi-os:
   - apiVersion: v2
     appVersion: 6.0.24
+    created: "2026-12-12T21:35:48.328158405Z"
+    dependencies:
+    - condition: rabbitmq.enabled
+      name: rabbitmq
+      repository: oci://registry-1.docker.io/cloudpirates
+      version: 0.17.1
+    - alias: postgres
+      condition: postgres.enabled
+      name: cluster
+      repository: https://cloudnative-pg.github.io/charts
+      version: 0.4.0
+    description: UniFi OS Server - self-hosted UniFi management platform
+    digest: 46f7f4ae8017fa3eefb6b276dd1bf7cae37525b33d651b219bc04a0e6a9d38d4
+    name: unifi-os
+    type: application
+    urls:
+    - https://github.com/ConnorsApps/unifi-os-helm/releases/download/unifi-os-0.11.1/unifi-os-0.11.1.tgz
+    version: 0.11.1
+  - apiVersion: v2
+    appVersion: 6.0.24
     created: "2026-12-12T18:56:55.932028211Z"
     dependencies:
     - condition: rabbitmq.enabled
@@ -475,4 +495,4 @@ entries:
     urls:
     - https://github.com/ConnorsApps/unifi-os-helm/releases/download/unifi-os-0.1.4/unifi-os-0.1.4.tgz
     version: 0.1.4
-generated: "2026-12-12T18:56:55.932116132Z"
+generated: "2026-12-12T21:35:48.328247441Z"
