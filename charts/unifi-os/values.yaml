@@ -219,6 +219,7 @@ postgres:
       - {name: ucs-agent, ensure: present, login: true, createdb: true, passwordSecret: {name: pg-login-ucs-agent}}
       - {name: ucs-update, ensure: present, login: true, createdb: true, passwordSecret: {name: pg-login-ucs-update}}
       - {name: unifi-identity-update, ensure: present, login: true, createdb: true, passwordSecret: {name: pg-login-unifi-identity-update}}
+      - {name: unifi-network, ensure: present, login: true, createdb: true, passwordSecret: {name: pg-login-unifi-network}}
   databases:
     - {name: unifi-core, owner: unifi-core}
     - {name: ulp-go, owner: ulp-go}
@@ -228,6 +229,7 @@ postgres:
     - {name: unifi-directory, owner: unifi-directory}
     - {name: ucs-agent, owner: ucs-agent}
     - {name: unifi-identity-update, owner: ucs-update}
+    - {name: unifi-network, owner: unifi-network}
 
 unifi:
   # Hostname or IP devices use to reach the controller (set-inform URL).

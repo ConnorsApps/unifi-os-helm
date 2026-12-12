@@ -45,16 +45,19 @@ own "$cfg/overrides/production.yaml"
 # <service> <postgres role>: database = service. Credentials come from the
 # role's pg-login secret, else the unifi-core PGPASSWORD. <service>.config.props
 # from the ConfigMap is appended.
+creds() {
+  if [ -f "$O/$1/db.username" ] && [ -f "$O/$1/db.password" ]; then
+    user="$(cat "$O/$1/db.username")" pass="$(cat "$O/$1/db.password")"
+  elif [ -n "$PGHOST" ] && [ -n "$PGPASSWORD" ]; then
+    user="$1" pass="$PGPASSWORD"
+  else
+    return 1
+  fi
+}
 while read -r svc role; do
   dst="/data/$svc/ws/config.props"
   mkdir -p "/data/$svc/ws"
-  if [ -f "$O/$role/db.username" ] && [ -f "$O/$role/db.password" ]; then
-    user="$(cat "$O/$role/db.username")" pass="$(cat "$O/$role/db.password")"
-  elif [ -n "$PGHOST" ] && [ -n "$PGPASSWORD" ]; then
-    user="$role" pass="$PGPASSWORD"
-  else
-    continue
-  fi
+  creds "$role" || continue
   printf 'db.name = %s\ndb.host = %s\ndb.port = %s\ndb.encrypted = false\ndb.username = %s\ndb.password = %s\n' \
     "$svc" "$PGHOST" "${PGPORT:-5432}" "$user" "$pass" > "$dst"
   if [ -f "$O/$svc.config.props" ]; then printf '\n' >> "$dst"; cat "$O/$svc.config.props" >> "$dst"; fi
@@ -68,6 +71,18 @@ ucs-agent ucs-agent
 unifi-identity-update unifi-identity-update
 uid uid
 SERVICES
+
+# UniFi Network 11+ keeps its data in PostgreSQL (database unifi-network, created
+# if missing); start.sh hands this to unifi.service.
+envq() { printf '%s="%s"\n' "$1" "$(printf '%s' "$2" | sed 's/[\\"]/\\&/g')"; }
+if creds unifi-network; then
+  install -d -m 0700 /data/unifi-network
+  { envq UNIFI_POSTGRESQL_HOST "$PGHOST"; envq UNIFI_POSTGRESQL_PORT "${PGPORT:-5432}"
+    envq UNIFI_POSTGRESQL_DB_NAME unifi-network
+    envq UNIFI_POSTGRESQL_ADMIN_USER "$user"; envq UNIFI_POSTGRESQL_ADMIN_PASSWORD "$pass"
+  } > /data/unifi-network/postgres.env
+  chmod 0600 /data/unifi-network/postgres.env
+fi
 
 [ -f /data/uos_uuid ] || echo "$UOS_UUID" > /data/uos_uuid
 cp /usr/share/unifi-core/http/ssl-nist.conf "$cfg/http/ssl-dynamic.conf" || true

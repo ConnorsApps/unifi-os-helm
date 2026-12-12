@@ -22,6 +22,7 @@ UniFi uses a role and database per service. Each role's password lives in a
 | `ucs-agent` | `ucs-agent` |
 | `ucs-update` | `unifi-identity-update` |
 | `unifi-identity-update` | none (the service logs in to `unifi-identity-update`) |
+| `unifi-network` | `unifi-network` (UniFi Network 11+; the app creates it if missing) |
 
 ## Version ceiling
 
@@ -71,7 +72,7 @@ global:
       password: "your-strong-password"
 ```
 
-**Your own secrets** (ESO, Vault, SOPS, …). Create all eight `pg-login-<role>`
+**Your own secrets** (ESO, Vault, SOPS, …). Create all nine `pg-login-<role>`
 secrets in the release namespace before installing. Passwords may differ per
 role:
 
@@ -111,6 +112,7 @@ CREATE ROLE "unifi-directory" LOGIN PASSWORD 'your-password' CREATEDB;
 CREATE ROLE "ucs-agent" LOGIN PASSWORD 'your-password' CREATEDB;
 CREATE ROLE "ucs-update" LOGIN PASSWORD 'your-password' CREATEDB;
 CREATE ROLE "unifi-identity-update" LOGIN PASSWORD 'your-password' CREATEDB;
+CREATE ROLE "unifi-network" LOGIN PASSWORD 'your-password' CREATEDB;
 
 CREATE DATABASE "unifi-core" OWNER "unifi-core";
 CREATE DATABASE "ulp-go" OWNER "ulp-go";
@@ -120,6 +122,7 @@ CREATE DATABASE "ucs-user-assets" OWNER "unifi-credential-server";
 CREATE DATABASE "unifi-directory" OWNER "unifi-directory";
 CREATE DATABASE "ucs-agent" OWNER "ucs-agent";
 CREATE DATABASE "unifi-identity-update" OWNER "ucs-update";
+CREATE DATABASE "unifi-network" OWNER "unifi-network";
 ```
 
 Every service connects with the one password below (optionally set per role
@@ -154,7 +157,7 @@ kubectl exec -n unifi monolith-0 -c unifi-os -- tail /data/ulp-go/log/db.log
 accepts TCP connections (`kubectl logs -n unifi monolith-0 -c init`). Check
 that the CNPG cluster is ready or that `connection.host`/`port` resolve.
 
-**CNPG cluster won't start** with `useExistingSecrets: true`: all eight
+**CNPG cluster won't start** with `useExistingSecrets: true`: all nine
 `pg-login-*` secrets must exist, each with `username` equal to the role.
 
 **A service can't connect:** the init container writes each service's DB config

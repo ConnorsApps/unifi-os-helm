@@ -4,6 +4,12 @@ Chart releases, newest first; each names the UniFi OS Server release it
 packages (the chart's `appVersion`, and the image tag). `make upgrade` and
 `make upgrade-verify` write the upstream-upgrade entries.
 
+## 0.11.1
+
+UniFi OS 6.0.24 (released 2026-12-09), unchanged from 0.11.0.
+
+- UniFi Network 11 (installed from the UI) keeps its data in PostgreSQL. The chart provisions an `unifi-network` role and database and points Network at them. Before this, Network 11 hung in `unifi-init` waiting for the in-image PostgreSQL on port 5434. With `useExistingSecrets: true`, create `pg-login-unifi-network`; for external PostgreSQL, create the role (DATABASE.md).
+
 ## 0.11.0
 
 UniFi OS 5.1.42 → 6.0.24 (released 2026-12-09).

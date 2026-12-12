@@ -169,7 +169,7 @@ spec:
               - configMap:
                   name: config-overrides
               {{- /* Per-role credentials. Chart-created when postgres.enabled; see DATABASE.md. */}}
-              {{- range list "ulp-go" "uid" "unifi-credential-server" "unifi-directory" "ucs-agent" "unifi-identity-update" }}
+              {{- range list "ulp-go" "uid" "unifi-credential-server" "unifi-directory" "ucs-agent" "unifi-identity-update" "unifi-network" }}
               - secret:
                   name: pg-login-{{ . }}
                   optional: true

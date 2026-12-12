@@ -14,8 +14,12 @@ if [ -f /data/ulp-go/ws/config.props ]; then
   install -m 0640 -o root -g ulp-go /data/ulp-go/ws/config.props /etc/ulp-go/config.props
 fi
 mkdir -p /var/log/nginx /var/lib/unifi
-cat > /var/lib/unifi/env-overrides <<CONF
+# unifi.service env; Network 11+'s PostgreSQL connection comes from init.sh.
+o=/var/lib/unifi/env-overrides
+install -m 0640 -o root -g unifi /dev/null "$o"
+cat >> "$o" <<CONF
 UNIFI_MQ_ENABLED=true
 RABBITMQ_URI=${RABBITMQ_URI}
 CONF
+cat /data/unifi-network/postgres.env >> "$o" 2>/dev/null || true
 exec /sbin/init
