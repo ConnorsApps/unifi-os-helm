@@ -3,4 +3,4 @@
 UniFi OS Server deployed.
   PostgreSQL: {{ $pg.host | default "NOT SET: set global.postgres.connection.host (postgres.enabled=false)" }}
   RabbitMQ:   {{ $mq.host | default "NOT SET: set global.rabbitmq.connection.host (rabbitmq.enabled=false)" }}
-  MongoDB:    embedded (mongodb.service)
+  MongoDB:    embedded (unifi-mongodb.service)

@@ -52,8 +52,8 @@ Check the diff against every edit in `image/patch.sh` and every file in `image/r
 
 | Snapshot | Look for |
 |---|---|
-| `units.txt`, `unit-files.txt`, `unit-links.txt` | renamed/new units (stubs and drop-ins in `image/rootfs/etc/systemd/system` target exact names: `postgresql@14-main`, `rabbitmq-server`, `epmd`, `uos-agent`, `uos-discovery-client`, `mongodb`); new `ExecStartPre` hooks; new `Requires=` on stubbed units |
-| `config-files.txt` | `/etc/default/unifi-core*` (host.docker.internal), `nginx.conf` log lines, `/usr/lib/*` marker files now shipped upstream |
+| `units.txt`, `unit-files.txt`, `unit-links.txt` | renamed/new units (stubs and drop-ins in `image/rootfs/etc/systemd/system` target exact names: `postgresql@14-main`, `postgresql-cluster@14-{main,apps}`, `rabbitmq-server`, `epmd`, `uos-agent`, `uos-discovery-client`); new `ExecStartPre` hooks; new `Requires=` on stubbed units; upstream drop-ins (`/usr/lib/systemd/system/<stubbed unit>.d/`) still apply to the stubs: an `ExecStart*` without `-` that needs a removed binary fails the stub |
+| `config-files.txt` | `/etc/default/unifi-core*` (host.docker.internal), `/etc/default/unifi` (data dirs must stay on `/var/lib/unifi`), `nginx.conf` log lines, `/usr/lib/*` marker files now shipped upstream |
 | `oci-process.json` | entrypoint args/env (`/entrypoint.sh` is generated from it) |
 | `postgresql-majors.txt`, `packages.txt` | PostgreSQL majors (patch.sh drops 16, keeps the 14 client), mongodb/node/nginx bumps |
 | `usr-lib.txt`, `binaries.txt` | moved/removed binaries (`timedatectl`, `mongo`, `rabbitmq*`) |
@@ -89,7 +89,12 @@ user confirms.
 | Log signature | Since | Cause / fix |
 |---|---|---|
 | `Unsupported console model: ""` (unifi-core aborts) | 5.1.40 | `/usr/lib/app_model` + `product_name` missing from the extracted image → `image/rootfs/usr/lib/` |
-| `FileNotOpen: Failed to open /var/log/mongodb/mongodb.log`; `IllegalOperation: Attempted to create a lock file on a read-only directory` | 5.1.21 | volumes shadow `/var/log` and `/var/lib/mongodb` (root-owned) → `mongodb.service.d/log-dir.conf` ExecStartPre mkdir/chown |
+| `FileNotOpen: Failed to open /var/log/mongodb/mongodb.log`; `IllegalOperation: Attempted to create a lock file on a read-only directory` | 5.1.21–5.1.42 | volumes shadow `/var/log` and `/var/lib/mongodb` (root-owned); fixed by a `mongodb.service.d` drop-in until 6.0 masked `mongodb.service` (Network's MongoDB is now `unifi-mongodb`, whose helper creates its own dirs) |
+| UniFi Network starts empty after upgrading (no sites/devices) | 6.0 | `/etc/default/unifi` moves `UNIFI_DATA_DIR`/`UNIFI_MONGODB_DATA_DIR` to `/data/unifi/data`; nothing migrates `/var/lib/unifi` → patch.sh points both back at the `unifi` volume |
+| `unifi-mongodb.service: Watchdog timeout`, MongoDB restarts every ~5 min | 6.0 | the watchdog pings through `/usr/bin/mongo` → patch.sh keeps the mongo shell |
+| `rabbitmq-server.service` failed (`rabbitmqctl`: No such file) | 6.0 | upstream `high-tier-tuning.conf` drop-in on the stub → shadowed by an empty `/etc` drop-in of the same name |
+| `prepareMainEngine failed dial unix /var/run/postgresql/.s.PGSQL.5432`; ulp-go `status=11`, then identity services stay down | 6.0 | ulp-go refuses protected keys (`db.*`) from `/data/ulp-go/ws/config.props` (writable by its account) → `start.sh` copies it to `/etc/ulp-go/config.props` (`root:ulp-go 0640`), its other, trusted overrides file |
+| `Permission denied` exec'ing `dbus-daemon`, `/usr/bin/test`, helpers as non-root; nothing listens on 443 | any | image built under umask 027: the checkout's `image/rootfs` dirs (0750) were copied over `/usr`, `/usr/bin`, `/etc` → patch.sh sets modes itself and asserts 0755 |
 | `open() /dev/stderr failed (6: No such device or address)` (nginx down) | 5.1.21 | nginx stdio is a journald socket, and unifi-core's pre-start copies `nginx.conf.disabled` over `nginx.conf` → leave `nginx.conf.disabled` unpatched; only the global `error_log` goes to stderr |
 | Login/auth blocked, `timedatectl` reports `NTPSynchronized=no` | — | no timesyncd in the image → `timedatectl` wrapper |
 | Journal flooded by `Stub package` restarts | — | stub `uos-agent`/`uos-discovery-client` → `Restart=no` drop-ins |

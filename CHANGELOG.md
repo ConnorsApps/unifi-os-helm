@@ -4,6 +4,14 @@ Chart releases, newest first; each names the UniFi OS Server release it
 packages (the chart's `appVersion`, and the image tag). `make upgrade` and
 `make upgrade-verify` write the upstream-upgrade entries.
 
+## 0.11.0
+
+UniFi OS 5.1.42 → 6.0.24 (released 2026-12-09).
+
+- Upstream snapshots: changed: units.txt, unit-files.txt, unit-links.txt, config-files.txt, usr-lib.txt, binaries.txt, packages.txt.
+- Package changes: adduser: 3.118+deb11u1 → 3.152; apt: 2.2.4 → 3.0.4; base-files-deps-common: added (6.0.111~1864+g4220b4c0); base-files: 11.1+deb11u11 → 13.8+deb13u8; base-passwd: 3.5.51 → 3.6.7; bash: 5.1-2+deb11u1 → 5.2.37-2+b10; bind9-dnsutils: 1:9.16.50-1~deb11u6 → 1:9.20.30-1~deb13u1; bind9-host: 1:9.16.50-1~deb11u6 → 1:9.20.30-1~deb13u1; and 367 more.
+- Verified: yes (build, test, schema-check; built for linux/amd64); runtime boot not verified.
+
 ## 0.10.2
 
 UniFi OS 5.1.42 (released 2026-09-10), unchanged from 0.10.1.
