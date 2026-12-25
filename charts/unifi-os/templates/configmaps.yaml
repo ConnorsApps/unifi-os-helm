@@ -43,14 +43,6 @@ data:
     identity.support_cloud_token =
     identity.device.auth = false
     cloud.env = dev
----
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  {{- include "unifi-os.metadata" (dict "root" . "name" "discovery-shim-script") | nindent 2 }}
-data:
-  shim.js: |-
-    {{- .Files.Get "files/discovery-shim.js" | trimSuffix "\n" | nindent 4 }}
 {{- if .Values.backup.enabled }}
 {{- $cfg := deepCopy .Values.backup.config }}
 {{- $_ := set $cfg.unifi "url" ($cfg.unifi.url | default (printf "https://unifi.%s.svc.cluster.local" .Release.Namespace)) }}

@@ -1,0 +1,7 @@
+[Unit]
+Description=Install a renewed TLS secret
+ConditionPathExists=/run/secrets/tls/tls.crt
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/uos-tls-sync

@@ -4,6 +4,21 @@ Chart releases, newest first; each names the UniFi OS Server release it
 packages (the chart's `appVersion`, and the image tag). `make upgrade` and
 `make upgrade-verify` write the upstream-upgrade entries.
 
+## 0.12.0
+
+UniFi OS 6.0.24 (released 2026-12-09), unchanged from 0.11.2; the image is rebuilt. Upgrade before restoring a console backup.
+
+- **Restoring a console backup no longer destroys the users database.** The restore dropped the `ulp-go` role and databases, then failed to log in, leaving them empty and `ulp-go` stopped. Bundled PostgreSQL only; with external PostgreSQL console backup and restore still don't work.
+- **The pod shuts down cleanly.** systemd ignored Kubernetes' stop signal, so every restart killed MongoDB and the other services after 30s. The image sets `STOPSIGNAL SIGRTMIN+3`, and `unifi.terminationGracePeriodSeconds` defaults to 120.
+- UniFi Network connects to RabbitMQ. It never read the connection it was given and retried `127.0.0.1` every 2 minutes, so traffic flows didn't work. Passwords with special characters work too.
+- A renewed TLS secret is served within about an hour, without a restart.
+- Changing the chart's config or managed passwords now restarts the pod.
+- The `discovery-shim` sidecar is gone: UniFi OS 6.0 ships a working `uos-discovery-client`. `unifi.discoveryShim` is accepted and ignored.
+- New installs get their own console UUID; every install shared one. Existing installs keep theirs.
+- `unifi-identity-update` starts after the app restore, so it no longer runs the previous version; fewer failed units at boot.
+- Images are also tagged `<version>-<commit>`, which never moves, for pinning and rollbacks. A chart is released only after its image.
+- The install notes warn when `backup` writes to a path that is deleted with its pod.
+
 ## 0.11.2
 
 UniFi OS 6.0.24 (released 2026-12-09), unchanged from 0.11.1; the image is rebuilt under the same tag.

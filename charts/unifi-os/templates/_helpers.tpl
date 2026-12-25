@@ -127,8 +127,10 @@ rabbitmq-auth (managed) unless connection.existingSecret.name is set.
 {{- $host = printf "%s-rabbitmq.%s.svc.cluster.local" .Release.Name .Release.Namespace -}}
 {{- end -}}
 host: {{ $host | default "" | quote }}
-{{- /* $(RABBITMQ_PASSWORD) is expanded by Kubernetes from the container env. */}}
-uri: {{ $c.uri | default (printf "amqp://%s:$(RABBITMQ_PASSWORD)@%s:%v/" $c.username $host ($c.port | default 5672)) | quote }}
+port: {{ $c.port | default 5672 | quote }}
+username: {{ $c.username | quote }}
+{{- /* Overrides host, port and username. $(RABBITMQ_PASSWORD) is expanded by Kubernetes. */}}
+uri: {{ $c.uri | default "" | quote }}
 managed: {{ not $existing.name }}
 {{- if $existing.name }}
 secretName: {{ $existing.name | quote }}

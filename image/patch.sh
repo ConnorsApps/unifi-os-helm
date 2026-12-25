@@ -55,23 +55,19 @@ ensure "Network data dir on the unifi volume" matches "$R/etc/default/unifi" '^U
 ensure "Network MongoDB data dir on the unifi volume" matches "$R/etc/default/unifi" '^UNIFI_MONGODB_DATA_DIR=/var/lib/unifi/db$'
 ensure "/usr/lib/unifi/data -> /var/lib/unifi" test "$(readlink "$R/usr/lib/unifi/data")" = /var/lib/unifi
 
-# image/rootfs targets: uos-agent/uos-discovery-client stubs (Restart=no); the
-# unused 14-apps PG cluster (stubbed); rabbitmq's high-tier-tuning drop-in
-# (shadowed: it runs the removed rabbitmqctl).
-need "uos-agent unit" unit uos-agent.service
-need "uos-discovery-client unit" unit uos-discovery-client.service
+# image/rootfs targets: the unused 14-apps PG cluster (stubbed, with the unit Network
+# 11+ wants); rabbitmq's high-tier-tuning drop-in (shadowed: it runs the removed
+# rabbitmqctl); getty@tty1 and systemd-modules-load (masked: no tty or modules here).
+# uos-agent and uos-discovery-client were stub binaries before 6.0; the chart relies
+# on the real ones.
+need "uos-agent is a real binary" test "$(stat -c %s "$R/usr/bin/uos-agent")" -gt 1000000
+need "uos-discovery-client is a real binary" test "$(stat -c %s "$R/usr/bin/uos-discovery-client")" -gt 1000000
+need "unifi-identity-update unit" unit unifi-identity-update.service
+need "ubnt-dpkg-restore unit" unit ubnt-dpkg-restore.service
 need "apps PostgreSQL cluster wanted by postgresql.service" \
   has "$R/etc/systemd/system/postgresql.service.wants/postgresql-cluster@14-apps.service"
 need "rabbitmq-server high-tier-tuning drop-in" \
   has "$R/usr/lib/systemd/system/rabbitmq-server.service.d/high-tier-tuning.conf"
-
-# nginx global error_log to stderr. Leave nginx.conf.disabled alone: its logs
-# can't point at /dev/std* under journald-backed stdio (nginx fails to start).
-nginx_error='^[[:space:]]*error_log[[:space:]]+/var/log/nginx/error\.log[[:space:]]+notice;'
-need "nginx global error_log" grep -Eq "$nginx_error" "$R/etc/nginx/nginx.conf"
-sed -E -i "s|$nginx_error|error_log  /dev/stderr notice;|" "$R/etc/nginx/nginx.conf"
-ensure "nginx global error_log goes to stderr" matches "$R/etc/nginx/nginx.conf" '^error_log  /dev/stderr notice;'
-ensure "nginx global error_log no longer goes to the log file" lacks "$R/etc/nginx/nginx.conf" "$nginx_error"
 
 # No timesyncd in the image, and unifi-core blocks logins while
 # NTPSynchronized=no; image/rootfs/usr/bin/timedatectl wraps the real one.
@@ -131,7 +127,7 @@ done
   cp -P --remove-destination "$src/$f" "$R/$f"
   [ -L "$R/$f" ] || chmod 0644 "$R/$f"
 done
-chmod 0755 "$R/usr/bin/timedatectl" "$R/usr/local/bin/pg-wrapper"
+chmod 0755 "$R/usr/bin/timedatectl" "$R/usr/local/bin/pg-wrapper" "$R/usr/local/bin/uos-tls-sync"
 chmod 0440 "$R/etc/sudoers.d/60-unifi-postgres-env"
 for d in etc etc/systemd/system usr usr/bin usr/lib usr/local/bin; do
   ensure "/$d is 0755 (non-root services traverse it)" test "$(stat -c %a "$R/$d")" = 755

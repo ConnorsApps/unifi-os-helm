@@ -322,7 +322,7 @@ unifi:
   affinity: {}
   tolerations: []
   priorityClassName: ""
-  terminationGracePeriodSeconds: null
+  terminationGracePeriodSeconds: 120  # systemd stops every service in order; a clean stop takes about 20-30s
   topologySpreadConstraints: []
   runtimeClassName: ""
   hostAliases: []
@@ -344,6 +344,7 @@ unifi:
       limits:
         cpu: 250m
         memory: 256Mi
+  # Deprecated, ignored: UniFi OS 6.0 ships a working uos-discovery-client.
   discoveryShim:
     image:
       repository: node

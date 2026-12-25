@@ -52,7 +52,7 @@ Check the diff against every edit in `image/patch.sh` and every file in `image/r
 
 | Snapshot | Look for |
 |---|---|
-| `units.txt`, `unit-files.txt`, `unit-links.txt` | renamed/new units (stubs and drop-ins in `image/rootfs/etc/systemd/system` target exact names: `postgresql@14-main`, `postgresql-cluster@14-{main,apps}`, `rabbitmq-server`, `epmd`, `uos-agent`, `uos-discovery-client`); new `ExecStartPre` hooks; new `Requires=` on stubbed units; upstream drop-ins (`/usr/lib/systemd/system/<stubbed unit>.d/`) still apply to the stubs: an `ExecStart*` without `-` that needs a removed binary fails the stub |
+| `units.txt`, `unit-files.txt`, `unit-links.txt` | renamed/new units (stubs and drop-ins in `image/rootfs/etc/systemd/system` target exact names: `postgresql@14-main`, `postgresql{,-cluster}@14-{main,apps}`, `rabbitmq-server`, `epmd`, `uos-discovery-client`, `unifi-identity-update`); new `ExecStartPre` hooks; new `Requires=` on stubbed units; upstream drop-ins (`/usr/lib/systemd/system/<stubbed unit>.d/`) still apply to the stubs: an `ExecStart*` without `-` that needs a removed binary fails the stub |
 | `config-files.txt` | `/etc/default/unifi-core*` (host.docker.internal), `/etc/default/unifi` (data dirs must stay on `/var/lib/unifi`), `nginx.conf` log lines, `/usr/lib/*` marker files now shipped upstream |
 | `oci-process.json` | entrypoint args/env (`/entrypoint.sh` is generated from it) |
 | `postgresql-majors.txt`, `packages.txt` | PostgreSQL majors (patch.sh drops 16, keeps the 14 client), mongodb/node/nginx bumps |
@@ -96,9 +96,12 @@ user confirms.
 | `prepareMainEngine failed dial unix /var/run/postgresql/.s.PGSQL.5432`; ulp-go `status=11`, then identity services stay down | 6.0 | ulp-go refuses protected keys (`db.*`) from `/data/ulp-go/ws/config.props` (writable by its account) → `start.sh` copies it to `/etc/ulp-go/config.props` (`root:ulp-go 0640`), its other, trusted overrides file |
 | `unifi-init.service: start operation timed out` (looping `pg_isready -p 5434`); console: "check the application's state in Control Plane" | Network 11 | Network's `init-uos` waits for the stubbed `14-apps` cluster → `unifi-init.service.d/external-postgres.conf` runs the other init steps; the chart provisions `unifi-network` and `init.sh` writes `UNIFI_POSTGRESQL_*`. Recheck the drop-in against `init_uos` in `/usr/sbin/unifi-network-service-helper` when Network changes |
 | `Permission denied` exec'ing `dbus-daemon`, `/usr/bin/test`, helpers as non-root; nothing listens on 443 | any | image built under umask 027: the checkout's `image/rootfs` dirs (0750) were copied over `/usr`, `/usr/bin`, `/etc` → patch.sh sets modes itself and asserts 0755 |
-| `open() /dev/stderr failed (6: No such device or address)` (nginx down) | 5.1.21 | nginx stdio is a journald socket, and unifi-core's pre-start copies `nginx.conf.disabled` over `nginx.conf` → leave `nginx.conf.disabled` unpatched; only the global `error_log` goes to stderr |
+| `open() /dev/stderr failed (6: No such device or address)` (nginx down) | 5.1.21 | nginx stdio is a journald socket, and unifi-core's pre-start copies `nginx.conf.disabled` over `nginx.conf` → don't patch either file: `/dev/stderr` in `nginx.conf` only failed nginx's first start |
 | Login/auth blocked, `timedatectl` reports `NTPSynchronized=no` | — | no timesyncd in the image → `timedatectl` wrapper |
-| Journal flooded by `Stub package` restarts | — | stub `uos-agent`/`uos-discovery-client` → `Restart=no` drop-ins |
+| Journal flooded by `Stub package` restarts | before 6.0 | stub `uos-agent`/`uos-discovery-client` binaries; patch.sh now fails the build if they are stubs again |
+| `trafficFlow` `AmqpConnectException: Connection refused` every 2 min | any | Network reads the broker only from `rmq.*` in `system.properties` → `start.sh` writes them |
+| Console restore leaves an empty users database, `ulp-go` down | any | the restore drops and recreates the `ulp-go` role, then runs `pg_restore -U ulp-go` → `pg-wrapper` skips `dropuser` and uses `/data/postgres-roles` |
+| MongoDB `Detected unclean shutdown` after every restart | any | SIGTERM only re-executes systemd → `STOPSIGNAL SIGRTMIN+3` and a 120s grace period |
 | unifi-core can't reach discovery on `host.docker.internal` | — | sed to `localhost` in `/etc/default/unifi-core_advanced` |
 | "Login Unavailable", `trailing junk after parameter` | PG 15+ | ulp-go SQL; PostgreSQL 14 is a ceiling (DATABASE.md) |
 

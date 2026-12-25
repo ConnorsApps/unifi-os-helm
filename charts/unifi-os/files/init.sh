@@ -9,6 +9,9 @@ set -e
 export USER=unifi-core GROUP=unifi-core
 O=/run/secrets/overrides
 cfg=/data/unifi-core/config
+# <role> <password> lines for the image's pg-wrapper; the services' own config files are
+# not enough, because a console restore deletes them first.
+roles=/data/postgres-roles
 own() { chown "$USER:$GROUP" "$@" 2>/dev/null || true; }
 
 echo "Waiting for PostgreSQL at $PGHOST:$PGPORT"
@@ -35,8 +38,9 @@ chmod 600 "$key" 2>/dev/null || true
 
 if [ -n "$PGHOST" ] && [ -n "$PGPASSWORD" ]; then
   printf 'postgres:\n  host: %s\n  port: %s\n  database: %s\n  user: %s\n  password: "%s"\n' \
-    "$PGHOST" "${PGPORT:-5432}" "${PGDATABASE:-unifi-core}" "${PGUSER:-unifi-core}" "$PGPASSWORD" \
-    > "$cfg/overrides/local.yaml"
+    "$PGHOST" "${PGPORT:-5432}" "${PGDATABASE:-unifi-core}" "${PGUSER:-unifi-core}" \
+    "$(printf '%s' "$PGPASSWORD" | sed 's/[\\"]/\\&/g')" > "$cfg/overrides/local.yaml"
+  printf '%s %s\n' "${PGUSER:-unifi-core}" "$PGPASSWORD" > "$roles"
   own "$cfg/overrides/local.yaml"
 fi
 cp "$O/production.yaml" "$cfg/overrides/production.yaml"
@@ -62,6 +66,7 @@ while read -r svc role; do
     "$svc" "$PGHOST" "${PGPORT:-5432}" "$user" "$pass" > "$dst"
   if [ -f "$O/$svc.config.props" ]; then printf '\n' >> "$dst"; cat "$O/$svc.config.props" >> "$dst"; fi
   own "$dst"
+  printf '%s %s\n' "$user" "$pass" >> "$roles"
 done <<'SERVICES'
 ulp-go ulp-go
 unifi-credential-server unifi-credential-server
@@ -84,5 +89,6 @@ if creds unifi-network; then
   chmod 0600 /data/unifi-network/postgres.env
 fi
 
-[ -f /data/uos_uuid ] || echo "$UOS_UUID" > /data/uos_uuid
+# The console's identity: random, kept for the life of the volume (version 5, like upstream's).
+[ -f /data/uos_uuid ] || sed 's/^\(.\{14\}\)./\15/' /proc/sys/kernel/random/uuid > /data/uos_uuid
 cp /usr/share/unifi-core/http/ssl-nist.conf "$cfg/http/ssl-dynamic.conf" || true

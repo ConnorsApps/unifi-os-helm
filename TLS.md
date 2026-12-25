@@ -19,6 +19,9 @@ unifi:
 
 Without `ca.crt`, `tls.crt` doubles as the CA certificate.
 
+A renewed secret (cert-manager's too) is picked up within about an hour, without a
+restart: `uos-tls-sync.timer` compares the mounted secret and reloads nginx.
+
 ## cert-manager
 
 Needs [cert-manager](https://cert-manager.io/). The Certificate writes to
