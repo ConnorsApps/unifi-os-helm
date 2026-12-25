@@ -99,7 +99,7 @@ user confirms.
 | `open() /dev/stderr failed (6: No such device or address)` (nginx down) | 5.1.21 | nginx stdio is a journald socket, and unifi-core's pre-start copies `nginx.conf.disabled` over `nginx.conf` → don't patch either file: `/dev/stderr` in `nginx.conf` only failed nginx's first start |
 | Login/auth blocked, `timedatectl` reports `NTPSynchronized=no` | — | no timesyncd in the image → `timedatectl` wrapper |
 | Journal flooded by `Stub package` restarts | before 6.0 | stub `uos-agent`/`uos-discovery-client` binaries; patch.sh now fails the build if they are stubs again |
-| `trafficFlow` `AmqpConnectException: Connection refused` every 2 min | any | Network reads the broker only from `rmq.*` in `system.properties` → `start.sh` writes them |
+| `trafficFlow` `AmqpConnectException: Connection refused` every 2 min | any | Network takes the credentials from `rmq.*` in `system.properties` but the address from `SPRING_RABBITMQ_*` → `start.sh` writes both; test with the broker on another host, not localhost |
 | Console restore leaves an empty users database, `ulp-go` down | any | the restore drops and recreates the `ulp-go` role, then runs `pg_restore -U ulp-go` → `pg-wrapper` skips `dropuser` and uses `/data/postgres-roles` |
 | MongoDB `Detected unclean shutdown` after every restart | any | SIGTERM only re-executes systemd → `STOPSIGNAL SIGRTMIN+3` and a 120s grace period |
 | unifi-core can't reach discovery on `host.docker.internal` | — | sed to `localhost` in `/etc/default/unifi-core_advanced` |
