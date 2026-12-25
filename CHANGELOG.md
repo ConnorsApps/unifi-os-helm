@@ -4,6 +4,13 @@ Chart releases, newest first; each names the UniFi OS Server release it
 packages (the chart's `appVersion`, and the image tag). `make upgrade` and
 `make upgrade-verify` write the upstream-upgrade entries.
 
+## 0.12.2
+
+UniFi OS 6.0.24 (released 2026-12-09), unchanged from 0.12.1, with the same image.
+
+- Restarts no longer wait out the whole grace period (120s since 0.12.0, 30s before): the `journalctl` sidecar ignored the stop signal. The restart that installs this version still waits.
+- `kubectl logs -c journalctl` shows lines as they are written; they were held back until 4 KB had built up.
+
 ## 0.12.1
 
 UniFi OS 6.0.24 (released 2026-12-09), unchanged from 0.12.0, with the same image.
