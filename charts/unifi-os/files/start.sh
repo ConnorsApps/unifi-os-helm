@@ -21,7 +21,8 @@ cat >> "$o" <<CONF
 UNIFI_MQ_ENABLED=true
 CONF
 cat /data/unifi-network/postgres.env >> "$o" 2>/dev/null || true
-# Network reads its RabbitMQ connection only from rmq.* in system.properties (default 127.0.0.1).
+# Network's RabbitMQ connection: the credentials come only from rmq.* in system.properties,
+# the address only from Spring's settings (rmq.host is overridden by Spring's localhost).
 if [ -n "${RABBITMQ_URI:-}" ]; then
   if [[ $RABBITMQ_URI =~ ^amqps?://([^:@/]*):?([^@/]*)@([^:/?]+):?([0-9]*) ]]; then
     dec() { printf '%b' "${1//%/\\x}"; }
@@ -39,5 +40,6 @@ if [ -n "${RABBITMQ_HOST:-}" ]; then
     printf 'rmq.%s=%s\n' host "$RABBITMQ_HOST" port "${RABBITMQ_PORT:-5672}" \
       username "${RABBITMQ_USERNAME//\\/\\\\}" password "${RABBITMQ_PASSWORD//\\/\\\\}"
   } > "$props"
+  printf 'SPRING_RABBITMQ_HOST=%s\nSPRING_RABBITMQ_PORT=%s\n' "$RABBITMQ_HOST" "${RABBITMQ_PORT:-5672}" >> "$o"
 fi
 exec /sbin/init
