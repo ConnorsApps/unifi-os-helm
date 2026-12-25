@@ -1,18 +1,38 @@
 #!/bin/sh
-# Symlinked as psql/createuser/createdb/dropdb/dropuser. Defaults --host/--port
-# from PGHOST/PGPORT, the password from the CNPG superuser pgpass, and --no-password.
-if [ -z "${PGPASSWORD:-}" ] && [ -r /run/secrets/postgres-superuser/pgpass ]; then
-  pw="$(cut -d: -f5 /run/secrets/postgres-superuser/pgpass | head -n1)"
-  [ -n "$pw" ] && export PGPASSWORD="$pw"
-fi
-host="${PGHOST:-}" port="${PGPORT:-}" pwflag=""
+# Symlinked as psql/createuser/createdb/dropdb/dropuser/pg_dump/pg_restore. Defaults
+# --host/--port from PGHOST/PGPORT and --no-password. Password, first match:
+#   1. PGPASSWORD
+#   2. -U <the unifi-core user>: that user's own, from the local.yaml init.sh writes
+#      (unifi-core's backups run pg_dump/pg_restore this way, without a password)
+#   3. the CNPG superuser pgpass (bundled PostgreSQL only)
+local_yaml=/data/unifi-core/config/overrides/local.yaml
+superuser_pgpass=/run/secrets/postgres-superuser/pgpass
+
+host="${PGHOST:-}" port="${PGPORT:-}" pwflag="" user="" prev=""
 for arg in "$@"; do
+  case "$prev" in -U|--username) user="$arg" ;; esac
   case "$arg" in
     -h|--host|--host=*) host="" ;;
     -p|--port|--port=*) port="" ;;
     -w|-W|--no-password|--password) pwflag=1 ;;
+    --username=*) user="${arg#*=}" ;;
+    -U?*) user="${arg#-U}" ;;
   esac
+  prev="$arg"
 done
+
+pw=""
+if [ -z "${PGPASSWORD:-}" ]; then
+  if [ -n "$user" ] && [ -r "$local_yaml" ] &&
+    [ "$user" = "$(sed -n 's/^  user: //p' "$local_yaml")" ]; then
+    pw="$(sed -n 's/^  password: "\(.*\)"$/\1/p' "$local_yaml")"
+  fi
+  if [ -z "$pw" ] && [ -r "$superuser_pgpass" ]; then
+    pw="$(cut -d: -f5 "$superuser_pgpass" | head -n1)"
+  fi
+  [ -n "$pw" ] && export PGPASSWORD="$pw"
+fi
+
 [ -n "$host" ] && set -- "$@" --host="$host"
 [ -n "$port" ] && set -- "$@" --port="$port"
 [ -n "$pwflag" ] || set -- "$@" --no-password
