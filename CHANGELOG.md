@@ -4,6 +4,13 @@ Chart releases, newest first; each names the UniFi OS Server release it
 packages (the chart's `appVersion`, and the image tag). `make upgrade` and
 `make upgrade-verify` write the upstream-upgrade entries.
 
+## 0.11.2
+
+UniFi OS 6.0.24 (released 2026-12-09), unchanged from 0.11.1; the image is rebuilt under the same tag.
+
+- Console backups (**Back Up Now**, **Download**) work with the bundled PostgreSQL: `pg_dump` and `pg_restore` now get a password. With external PostgreSQL the users part of the backup still fails, because the pod has no superuser password (#11).
+- `unifi.tls.backendTLSPolicy` applies only to the `https` port, so device inform on 8080 works through the gateway instead of returning 503 (#12).
+
 ## 0.11.1
 
 UniFi OS 6.0.24 (released 2026-12-09), unchanged from 0.11.0.
