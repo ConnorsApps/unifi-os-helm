@@ -22,6 +22,7 @@ jobs:
           grep -v '^#' uos-version.env >> "$GITHUB_ENV"
           . ./uos-version.env
           echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/unifi-os" >> "$GITHUB_ENV"
+          echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
           echo "PLATFORMS=linux/amd64${UOS_INSTALLER_URL_ARM64:+,linux/arm64}" >> "$GITHUB_ENV"
 
       - uses: docker/login-action@v4
@@ -38,7 +39,10 @@ jobs:
           context: .
           push: true
           platforms: ${{ env.PLATFORMS }}
-          tags: ${{ env.IMAGE }}:${{ env.UOS_VERSION }}
+          # :<version> moves when the image is rebuilt; :<version>-<commit> never does (rollbacks, pinning).
+          tags: |
+            ${{ env.IMAGE }}:${{ env.UOS_VERSION }}
+            ${{ env.IMAGE }}:${{ env.UOS_VERSION }}-${{ env.SHORT_SHA }}
           build-args: |
             UOS_INSTALLER_URL_AMD64=${{ env.UOS_INSTALLER_URL_AMD64 }}
             UOS_INSTALLER_SHA256_AMD64=${{ env.UOS_INSTALLER_SHA256_AMD64 }}

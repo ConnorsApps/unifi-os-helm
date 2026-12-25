@@ -1,0 +1,14 @@
+#!/bin/sh
+# Run by uos-tls-sync.timer: when the mounted TLS secret was renewed, install it the way
+# init.sh does and reload nginx, instead of serving the old certificate until a restart.
+set -eu
+src=/run/secrets/tls cfg=/data/unifi-core/config
+[ -s "$src/tls.crt" ] && [ -s "$src/tls.key" ] || exit 0
+cmp -s "$src/tls.crt" "$cfg/unifi-core.crt" && cmp -s "$src/tls.key" "$cfg/unifi-core.key" && exit 0
+ca="$src/ca.crt"; [ -f "$ca" ] || ca="$src/tls.crt"
+# cat, not cp: keeps the files' owner and mode.
+cat "$src/tls.crt" > "$cfg/unifi-core.crt"
+cat "$src/tls.key" > "$cfg/unifi-core.key"
+cat "$ca" > "$cfg/unifi-core-ca.crt"
+systemctl reload nginx
+echo "installed the renewed TLS certificate"

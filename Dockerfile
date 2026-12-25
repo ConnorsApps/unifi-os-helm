@@ -33,3 +33,6 @@ RUN sh /src/patch.sh
 FROM scratch
 COPY --from=patcher /bundle/rootfs/ /
 ENTRYPOINT ["/entrypoint.sh"]
+# systemd as PID 1 halts on this; on the default SIGTERM it only re-executes, so the
+# runtime would SIGKILL every service (MongoDB included) after the grace period.
+STOPSIGNAL SIGRTMIN+3

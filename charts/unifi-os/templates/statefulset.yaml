@@ -7,6 +7,9 @@
 {{- if .Values.unifi.tls.certManager.enabled }}
 {{- $tlsSecret = .Values.unifi.tls.certManager.secretName | default "unifi-tls" }}
 {{- end }}
+{{- /* Both are read only at pod start, so a change has to roll the pod. */}}
+{{- $checksum := print (include (print $.Template.BasePath "/configmaps.yaml") .) (toJson $pg) (toJson $mq) | sha256sum }}
+{{- $annotations := merge (dict "checksum/config" $checksum) (.Values.unifi.podAnnotations | default dict) }}
 {{- $storage := .Values.unifi.storage.statefulset }}
 apiVersion: apps/v1
 kind: StatefulSet
@@ -19,20 +22,19 @@ spec:
       {{- include "unifi-os.selectorLabels" (dict "root" . "component" "monolith") | nindent 6 }}
   template:
     metadata:
-      {{- include "unifi-os.metadata" (dict "root" . "component" "monolith" "labels" .Values.unifi.podLabels "annotations" .Values.unifi.podAnnotations) | nindent 6 }}
+      {{- include "unifi-os.metadata" (dict "root" . "component" "monolith" "labels" .Values.unifi.podLabels "annotations" $annotations) | nindent 6 }}
     spec:
       {{- include "unifi-os.podSpec" (dict "root" . "values" .Values.unifi) | nindent 6 }}
       initContainers:
         - name: init
           image: {{ $image }}
+          imagePullPolicy: Always
           command:
             - /bin/bash
             - -c
             - |
               {{- .Files.Get "files/init.sh" | nindent 14 }}
           env:
-            - name: UOS_UUID
-              value: "3403e723-3f5b-5a1e-9b88-ed7e2fcfd762"
             - name: PGHOST
               value: {{ $pg.host | quote }}
             - name: PGPORT
@@ -81,6 +83,12 @@ spec:
                 secretKeyRef:
                   name: {{ $mq.secretName }}
                   key: {{ $mq.passwordKey }}
+            - name: RABBITMQ_HOST
+              value: {{ $mq.host | quote }}
+            - name: RABBITMQ_PORT
+              value: {{ $mq.port | quote }}
+            - name: RABBITMQ_USERNAME
+              value: {{ $mq.username | quote }}
             - name: RABBITMQ_URI
               value: {{ $mq.uri | quote }}
             {{- with .Values.unifi.extraEnv }}
@@ -121,6 +129,10 @@ spec:
             {{- /* Read by the psql/createdb/... wrappers baked into the image. */}}
             - {name: postgres-superuser-auth, mountPath: /run/secrets/postgres-superuser/pgpass, subPath: pgpass, readOnly: true}
             {{- end }}
+            {{- if $tlsSecret }}
+            {{- /* uos-tls-sync.timer installs renewals from here. */}}
+            - {name: unifi-tls-secret, mountPath: /run/secrets/tls, readOnly: true}
+            {{- end }}
             {{- with .Values.unifi.extraVolumeMounts }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -151,14 +163,6 @@ spec:
             - {name: log, mountPath: /var/log}
           resources:
             {{- toYaml .Values.unifi.journalctl.resources | nindent 12 }}
-        - name: discovery-shim
-          image: "{{ .Values.unifi.discoveryShim.image.repository }}:{{ .Values.unifi.discoveryShim.image.tag }}"
-          imagePullPolicy: IfNotPresent
-          command: [node, --watch, /scripts/shim.js]
-          volumeMounts:
-            - {name: discovery-shim-script, mountPath: /scripts}
-          resources:
-            {{- toYaml .Values.unifi.discoveryShim.resources | nindent 12 }}
       volumes:
         - {name: run, emptyDir: {medium: Memory}}
         - {name: run-lock, emptyDir: {medium: Memory}}
@@ -177,10 +181,6 @@ spec:
                     - {key: username, path: {{ . }}/db.username}
                     - {key: password, path: {{ . }}/db.password}
               {{- end }}
-        - name: discovery-shim-script
-          configMap:
-            name: discovery-shim-script
-            defaultMode: 0755
         {{- if .Values.postgres.enabled }}
         - name: postgres-superuser-auth
           secret:

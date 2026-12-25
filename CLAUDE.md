@@ -71,7 +71,7 @@ is a Dockerfile stage (`snapshot-out`), never a `run`.
 | `image/patch.sh` | Edits to upstream files: `need()` guards each, `ensure()` checks its result, then whole-image asserts (every `image/rootfs` file, version/platform markers, entrypoint); `PATCH_STRICT=false` warns instead of failing |
 | `image/rootfs/` | Files copied over the rootfs: stub units, drop-ins, psql wrapper, timedatectl wrapper, marker files |
 | `charts/unifi-os/templates/` | One file per resource group; `_helpers.tpl` holds labels, metadata, podSpec, connection resolution, port table |
-| `charts/unifi-os/files/` | init/start scripts and the discovery shim, inlined via `.Files.Get` |
+| `charts/unifi-os/files/` | init/start scripts, inlined via `.Files.Get` |
 | `tests/values/` | Render scenarios, each merged over `00-base.yaml` |
 | `tests/upgrade-check.sh` | Offline test of `upgrade.sh check` (fixtures: `scripts/testdata/`) |
 | `cmd/schema-gen/` | Own Go module: hand-mirrored value types → `charts/unifi-os/values.schema.json` (subchart schemas read from the vendored `charts/*.tgz`) |

@@ -9,6 +9,7 @@ jobs:
   release:
     permissions:
       contents: write
+      actions: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -28,6 +29,16 @@ jobs:
           cp README.md charts/unifi-os/README.md
           helm repo add cloudnative-pg https://cloudnative-pg.github.io/charts
           helm dependency update charts/unifi-os
+
+      # A chart must not be installable before the image it needs: the image build takes
+      # minutes. No run for this commit means it doesn't change the image.
+      - name: Wait for this commit's image
+        run: |
+          sleep 15
+          run="$(gh run list --workflow publish-image.yml --commit "$GITHUB_SHA" --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+          [ -z "$run" ] || gh run watch "$run" --exit-status --interval 20 > /dev/null
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: helm/chart-releaser-action@v1.7.0
         with:

@@ -2,11 +2,21 @@
 # Symlinked as psql/createuser/createdb/dropdb/dropuser/pg_dump/pg_restore. Defaults
 # --host/--port from PGHOST/PGPORT and --no-password. Password, first match:
 #   1. PGPASSWORD
-#   2. -U <the unifi-core user>: that user's own, from the local.yaml init.sh writes
-#      (unifi-core's backups run pg_dump/pg_restore this way, without a password)
-#   3. the CNPG superuser pgpass (bundled PostgreSQL only)
+#   2. -U <role>: that role's own, from the "<role> <password>" lines init.sh writes
+#      (console backup and restore run pg_dump/pg_restore this way, without a password)
+#   3. -U <the unifi-core user>: from local.yaml (charts before 0.12 write no roles file)
+#   4. the CNPG superuser pgpass (bundled PostgreSQL only)
+roles=/data/postgres-roles
 local_yaml=/data/unifi-core/config/overrides/local.yaml
 superuser_pgpass=/run/secrets/postgres-superuser/pgpass
+cmd="$(basename "$0")"
+
+# Roles and their passwords belong to the chart (or to you). UniFi's restore drops its
+# role and recreates it without a password, which would lock the service out mid-restore.
+if [ "$cmd" = dropuser ]; then
+  echo "dropuser: skipped, PostgreSQL roles are managed outside UniFi OS" >&2
+  exit 0
+fi
 
 host="${PGHOST:-}" port="${PGPORT:-}" pwflag="" user="" prev=""
 for arg in "$@"; do
@@ -23,7 +33,12 @@ done
 
 pw=""
 if [ -z "${PGPASSWORD:-}" ]; then
-  if [ -n "$user" ] && [ -r "$local_yaml" ] &&
+  if [ -n "$user" ] && [ -r "$roles" ]; then
+    while read -r r p; do
+      [ "$r" = "$user" ] && { pw="$p"; break; }
+    done < "$roles"
+  fi
+  if [ -z "$pw" ] && [ -n "$user" ] && [ -r "$local_yaml" ] &&
     [ "$user" = "$(sed -n 's/^  user: //p' "$local_yaml")" ]; then
     pw="$(sed -n 's/^  password: "\(.*\)"$/\1/p' "$local_yaml")"
   fi
@@ -36,4 +51,4 @@ fi
 [ -n "$host" ] && set -- "$@" --host="$host"
 [ -n "$port" ] && set -- "$@" --port="$port"
 [ -n "$pwflag" ] || set -- "$@" --no-password
-exec "/usr/bin/$(basename "$0")" "$@"
+exec "/usr/bin/$cmd" "$@"

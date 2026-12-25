@@ -4,3 +4,8 @@ UniFi OS Server deployed.
   PostgreSQL: {{ $pg.host | default "NOT SET: set global.postgres.connection.host (postgres.enabled=false)" }}
   RabbitMQ:   {{ $mq.host | default "NOT SET: set global.rabbitmq.connection.host (rabbitmq.enabled=false)" }}
   MongoDB:    embedded (unifi-mongodb.service)
+{{- if and .Values.backup.enabled (hasPrefix "file://" .Values.backup.storageUrl) (not .Values.backup.extraVolumes) }}
+
+WARNING: backup.storageUrl is a local path and backup.extraVolumes is empty, so every
+backup is deleted with its pod. Use a remote URL (s3://, smb://) or mount a volume.
+{{- end }}
