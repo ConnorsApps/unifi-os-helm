@@ -148,16 +148,19 @@ spec:
             - -c
             - |
               set -e
+              # As PID 1, bash ignores signals it has no trap for: the pod would wait out its grace period.
+              trap 'exit 0' TERM RTMIN+3
               # Follow the systemd journal (all machine-id dirs) for kubectl logs -c journalctl,
               # once systemd has created it.
               while ! compgen -G "/run/log/journal/*/*.journal" > /dev/null \
                 && ! compgen -G "/var/log/journal/*/*.journal" > /dev/null; do
-                sleep 2
+                sleep 2 & wait $!
               done
               journal_dirs=()
               [ -d /run/log/journal ] && journal_dirs+=(--directory=/run/log/journal)
               [ -d /var/log/journal ] && journal_dirs+=(--directory=/var/log/journal)
-              exec journalctl -f -o short-iso --no-pager --merge "${journal_dirs[@]}" | cut -c 27-
+              journalctl -f -o short-iso --no-pager --merge "${journal_dirs[@]}" | stdbuf -oL cut -c 27- &
+              wait $!
           volumeMounts:
             - {name: run, mountPath: /run}
             - {name: log, mountPath: /var/log}
