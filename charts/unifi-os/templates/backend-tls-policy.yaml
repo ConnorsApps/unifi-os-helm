@@ -1,4 +1,5 @@
-{{- /* Lets a TLS-terminating Gateway re-encrypt to UniFi's nginx (HTTPS-only on 443). */}}
+{{- /* Lets a TLS-terminating Gateway re-encrypt to UniFi's nginx (HTTPS-only on 443).
+sectionName keeps it off the Service's plain-HTTP ports: device inform on 8080 would fail with a 503. */}}
 {{- if .Values.unifi.tls.backendTLSPolicy.enabled }}
 {{- $btp := .Values.unifi.tls.backendTLSPolicy }}
 {{- if not $btp.hostname }}
@@ -13,7 +14,7 @@ metadata:
   {{- include "unifi-os.metadata" (dict "root" . "name" "unifi-backend-tls") | nindent 2 }}
 spec:
   targetRefs:
-    - {group: "", kind: Service, name: unifi}
+    - {group: "", kind: Service, name: unifi, sectionName: https}
   validation:
     {{- if $btp.wellKnownCACertificates }}
     wellKnownCACertificates: {{ $btp.wellKnownCACertificates }}
