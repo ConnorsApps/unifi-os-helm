@@ -3,8 +3,8 @@ name: unifi-os
 description: >-
   UniFi OS Server - self-hosted UniFi management platform
 type: application
-version: 0.12.2
-appVersion: "6.0.24"
+version: 0.12.3
+appVersion: "6.0.27"
 dependencies:
   # RabbitMQ via CloudPirates chart.
   - name: rabbitmq
