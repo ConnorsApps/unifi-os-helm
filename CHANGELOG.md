@@ -4,6 +4,14 @@ Chart releases, newest first; each names the UniFi OS Server release it
 packages (the chart's `appVersion`, and the image tag). `make upgrade` and
 `make upgrade-verify` write the upstream-upgrade entries.
 
+## 0.12.3
+
+UniFi OS 6.0.24 → 6.0.27 (released 2026-12-29).
+
+- Upstream snapshots: only packages.txt changed.
+- Package changes: base-files-deps-common: 6.0.111~1864+g4220b4c0 → 6.0.113~1867+g1618b6af; dbus-bin: 1.16.2-2 → 1.16.6-0+deb13u1; dbus-daemon: 1.16.2-2 → 1.16.6-0+deb13u1; dbus-session-bus-common: 1.16.2-2 → 1.16.6-0+deb13u1; dbus-system-bus-common: 1.16.2-2 → 1.16.6-0+deb13u1; dbus: 1.16.2-2 → 1.16.6-0+deb13u1; libc-bin: 2.41-12+deb13u5 → 2.41-12+deb13u6; libc-l10n: 2.41-12+deb13u5 → 2.41-12+deb13u6; and 16 more.
+- Verified: yes (build, test, schema-check; built for linux/amd64); runtime boot not verified.
+
 ## 0.12.2
 
 UniFi OS 6.0.24 (released 2026-12-09), unchanged from 0.12.1, with the same image.
